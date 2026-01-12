@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Yudha Neon</title>
+  <style>
+    :root{
+      --bg:#000;
+      --txt:#fff;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      background:var(--bg);
+      overflow:hidden;
+      touch-action:none; /* biar drag/touch enak */
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    /* Canvas layar untuk efek cinta */
+    #hearts{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+    }
+
+    /* Container untuk teks draggable */
+    .stage{
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:2;
+    }
+
+    .neon-text{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      user-select:none;
+      -webkit-user-select:none;
+      cursor:grab;
+      font-weight:900;
+      letter-spacing:2px;
+      font-size: clamp(48px, 12vw, 140px);
+      color: white;
+
+      /* kelap-kelip warna + glow */
+      animation: flicker 1.2s infinite steps(2, end), hue 3s linear infinite;
+      text-shadow:
+        0 0 6px rgba(255,255,255,.9),
+        0 0 16px rgba(0,255,255,.7),
+        0 0 30px rgba(255,0,255,.6),
+        0 0 50px rgba(0,255,128,.5);
+    }
+
+    /* teks kedua (Valen) */
+    .valen{
+      display:none;
+      top: 70%;
+      font-size: clamp(32px, 8vw, 90px);
+      animation: pop .4s ease-out, flicker 1.2s infinite steps(2,end), hue 3s linear infinite;
+    }
+    .valen.show{ display:block; }
+
+    /* tombol */
+    .ui{
+      position:fixed;
+      left:50%;
+      bottom:20px;
+      transform:translateX(-50%);
+      z-index:3;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      padding:10px;
+    }
+    button{
+      border:none;
+      padding:12px 16px;
+      border-radius:14px;
+      background:#111;
+      color:#fff;
+      font-weight:700;
+      letter-spacing:.3px;
+      box-shadow: 0 0 14px rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.15);
+    }
+    button:active{ transform: translateY(1px); }
+
+    /* animasi */
+    @keyframes hue{
+      from{ filter:hue-rotate(0deg); }
+      to{ filter:hue-rotate(360deg); }
+    }
+    @keyframes flicker{
+      0%,100%{ opacity:1; }
+      50%{ opacity:.65; }
+    }
+    @keyframes pop{
+      from{ transform:translate(-50%,-50%) scale(.6); opacity:0; }
+      to{ transform:translate(-50%,-50%) scale(1); opacity:1; }
+    }
+
+    /* hint kecil */
+    .hint{
+      position:fixed;
+      top:14px;
+      left:50%;
+      transform:translateX(-50%);
+      color:rgba(255,255,255,.7);
+      font-size:14px;
+      z-index:3;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="hearts"></canvas>
+
+  <div class="hint">Geser tulisan “Yudha” pakai jari 👆</div>
+
+  <div class="stage">
+    <div id="yudha" class="neon-text" aria-label="Yudha">Yudha</div>
+    <div id="valen" class="neon-text valen" aria-label="Valen">Valen</div>
+  </div>
+
+  <div class="ui">
+    <button id="btnToggle">Munculkan Valen + Love</button>
+    <button id="btnReset">Reset Posisi</button>
+  </div>
+
+  <script>
+    // ====== DRAG / TOUCH untuk "Yudha" ======
+    const el = document.getElementById('yudha');
+    const valen = document.getElementById('valen');
+    const btnToggle = document.getElementById('btnToggle');
+    const btnReset = document.getElementById('btnReset');
+
+    let isDown = false;
+    let offsetX = 0, offsetY = 0;
+
+    // posisi awal (tengah)
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+
+    function setPos(nx, ny){
+      x = nx; y = ny;
+      el.style.left = x + 'px';
+      el.style.top  = y + 'px';
+      // valen ikut “rasa” panggung, tapi tetap di bawah (center)
+    }
+
+    function pointerDown(e){
+      isDown = true;
+      el.style.cursor = 'grabbing';
+      const rect = el.getBoundingClientRect();
+      const px = (e.touches ? e.touches[0].clientX : e.clientX);
+      const py = (e.touches ? e.touches[0].clientY : e.clientY);
+      offsetX = px - (rect.left + rect.width/2);
+      offsetY = py - (rect.top  + rect.height/2);
+      e.preventDefault();
+    }
+    function pointerMove(e){
+      if(!isDown) return;
+      const px = (e.touches ? e.touches[0].clientX : e.clientX);
+      const py = (e.touches ? e.touches[0].clientY : e.clientY);
+      setPos(px - offsetX, py - offsetY);
+      e.preventDefault();
+    }
+    function pointerUp(){
+      isDown = false;
+      el.style.cursor = 'grab';
+    }
+
+    el.addEventListener('mousedown', pointerDown);
+    window.addEventListener('mousemove', pointerMove);
+    window.addEventListener('mouseup', pointerUp);
+
+    el.addEventListener('touchstart', pointerDown, {passive:false});
+    window.addEventListener('touchmove', pointerMove, {passive:false});
+    window.addEventListener('touchend', pointerUp);
+
+    btnReset.addEventListener('click', ()=>{
+      setPos(window.innerWidth/2, window.innerHeight/2);
+    });
+
+    // set posisi awal
+    setPos(x,y);
+
+    // ====== LOVE-LOVE (hearts) via canvas ======
+    const canvas = document.getElementById('hearts');
+    const ctx = canvas.getContext('2d');
+
+    function resize(){
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const hearts = [];
+    function spawnHearts(count=18){
+      for(let i=0;i<count;i++){
+        hearts.push({
+          x: window.innerWidth/2 + (Math.random()*120-60),
+          y: window.innerHeight*0.72 + (Math.random()*60-30),
+          vy: 1 + Math.random()*2.2,
+          vx: (Math.random()*2-1)*0.8,
+          s: 10 + Math.random()*18,
+          a: 1,
+          rot: Math.random()*Math.PI,
+          vr: (Math.random()*2-1)*0.03,
+          hue: Math.random()*360
+        });
+      }
+    }
+
+    function drawHeart(x,y,size,rot,hue,alpha){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = alpha;
+
+      // warna neon-ish (hue jalan)
+      ctx.fillStyle = `hsl(${hue}, 100%, 65%)`;
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = `hsl(${hue}, 100%, 70%)`;
+
+      ctx.beginPath();
+      const s = size;
+      ctx.moveTo(0, -s*0.2);
+      ctx.bezierCurveTo(s*0.5, -s*0.9, s*1.4, -s*0.05, 0, s);
+      ctx.bezierCurveTo(-s*1.4, -s*0.05, -s*0.5, -s*0.9, 0, -s*0.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+      for(let i=hearts.length-1;i>=0;i--){
+        const h = hearts[i];
+        h.y -= h.vy;
+        h.x += h.vx;
+        h.rot += h.vr;
+        h.a -= 0.008;
+        h.hue = (h.hue + 2) % 360;
+
+        drawHeart(h.x,h.y,h.s,h.rot,h.hue,h.a);
+
+        if(h.a <= 0) hearts.splice(i,1);
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    // ====== Toggle: munculkan Valen + love-love ======
+    let shown = false;
+    btnToggle.addEventListener('click', ()=>{
+      shown = !shown;
+      valen.classList.toggle('show', shown);
+      btnToggle.textContent = shown ? 'Sembunyikan Valen' : 'Munculkan Valen + Love';
+      if(shown){
+        spawnHearts(28);
+      }
+    });
+
+    // Bonus: tap layar buat keluar hearts juga
+    window.addEventListener('click', (e)=>{
+      // jangan kalau klik tombol
+      if(e.target.tagName.toLowerCase() === 'button') return;
+      spawnHearts(10);
+    });
+  </script>
+</body>
+</html>
